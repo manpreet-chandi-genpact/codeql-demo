@@ -1,5 +1,7 @@
 # codeql-demo
 
+[![CodeQL](https://github.com/manpreet-chandi-genpact/codeql-demo/actions/workflows/codeql.yml/badge.svg)](https://github.com/manpreet-chandi-genpact/codeql-demo/actions/workflows/codeql.yml)
+
 A minimal sample repo that demonstrates **GitHub CodeQL** catching real
 vulnerabilities via semantic **dataflow / taint tracking** — the capability
 that distinguishes CodeQL from pattern-matching linters (see
