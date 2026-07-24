@@ -1,0 +1,75 @@
+# codeql-demo
+
+A minimal sample repo that demonstrates **GitHub CodeQL** catching real
+vulnerabilities via semantic **dataflow / taint tracking** — the capability
+that distinguishes CodeQL from pattern-matching linters (see
+`Platform-Docs/metrics-and-cicd/sonarqube-vs-codeql-vs-codecov-comparison`).
+
+## What's planted
+
+`app.py` is an intentionally vulnerable Flask app. Each vulnerable endpoint is
+a taint flow from an untrusted HTTP **source** to a dangerous **sink**:
+
+| Endpoint | Source | Sink | Expected CodeQL alert |
+|---|---|---|---|
+| `/user` | `request.args["username"]` | `cursor.execute(...)` | SQL injection (CWE-089) |
+| `/ping` | `request.args["host"]` | `os.system(...)` | Command injection (CWE-078) |
+| `/run` | `request.args["tool"]` | `subprocess.Popen(shell=True)` | Command injection (CWE-078) |
+| `/user_safe` | `request.args["username"]` | parameterized query | **no alert** (contrast) |
+
+The `/user` flow deliberately routes the tainted value **through a second
+function** (`build_user_query`) before it reaches the sink. A regex/keyword
+scanner loses the value at the function boundary; CodeQL follows it
+interprocedurally. The `/user_safe` endpoint uses the same source but a
+parameterized query, so CodeQL correctly stays silent — proving it reasons
+about the flow, not the keywords.
+
+## How it runs on GitHub (the real demo)
+
+Push this repo to GitHub. `.github/workflows/codeql.yml` (CodeQL **advanced
+setup**) runs on every push/PR and weekly:
+
+1. `github/codeql-action/init` builds the CodeQL database (`build-mode: none`
+   for Python) and loads the `security-extended` query suite.
+2. `github/codeql-action/analyze` runs the queries and uploads SARIF results.
+3. Findings appear under **Security → Code scanning alerts**, and each PR gets
+   inline annotations. On public repos this is free; on private repos it needs
+   GitHub Advanced Security.
+
+Expected result: 3 alerts (the two injection classes), 0 on `/user_safe`.
+
+## How to run it locally (no GitHub push needed)
+
+Requires the CodeQL CLI. The easiest install is the `gh` extension:
+
+```bash
+gh extensions install github/gh-codeql
+gh codeql set-version latest
+```
+
+Then, from the repo root:
+
+```bash
+gh codeql database create codeql-db --language=python --source-root=. --overwrite
+gh codeql database analyze codeql-db \
+  codeql/python-queries:codeql-suites/python-security-extended.qls \
+  --format=sarif-latest --output=results.sarif --download
+```
+
+Inspect the findings:
+
+```bash
+python3 - <<'PY'
+import json
+s = json.load(open("results.sarif"))
+for run in s["runs"]:
+    for r in run.get("results", []):
+        rule = r.get("ruleId", "?")
+        loc = r["locations"][0]["physicalLocation"]
+        line = loc["region"]["startLine"]
+        print(f"{rule}  line {line}  {r['message']['text']}")
+PY
+```
+
+Both the workflow and the local commands run the identical `security-extended`
+query suite, so results match.

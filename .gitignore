@@ -1,0 +1,11 @@
+# CodeQL local run artifacts
+codeql-db/
+*.sarif
+results/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
