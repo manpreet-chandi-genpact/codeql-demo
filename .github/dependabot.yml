@@ -1,0 +1,68 @@
+# To get started with Dependabot version updates, you'll need to specify which
+# package ecosystems to update and where the package manifests are located.
+# Please see the documentation for all configuration options:
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+# .github/dependabot.yml — triage rules via repository security settings
+# Auto-triage rules are configured in Settings → Code Security → Dependabot
+
+# Rule 1: Auto-dismiss low/medium severity devDependency alerts with no patch
+#   Scope: devDependencies, severity: low or medium, patch: unavailable
+#   Action: Dismiss (no patch available, not production risk)
+
+# Rule 2: Snooze medium-severity alerts (patch available) for 30 days
+#   Scope: all, severity: medium, patch: available
+#   Action: Snooze until patch available (reduces inbox noise without losing visibility)
+
+# Rule 3: Alert immediately on any critical/high alert in production scope
+#   Scope: runtime/production, severity: high or critical
+#   Action: Create PR immediately (no auto-dismiss, no snooze)
+
+# Rule 4 (if GitHub Advanced Security): EPSS > 0.1 always creates PR
+#   regardless of CVSS severity
+#   Action: Create PR (real-world exploitation risk regardless of severity score)
+
+# .github/dependabot.yml
+version: 2
+
+updates:
+  # npm / Node.js
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"      # weekly beats daily for PR noise management
+      day: "monday"
+      time: "09:00"
+      timezone: "Europe/Paris"
+    open-pull-requests-limit: 5   # cap simultaneous PRs to avoid overwhelming reviewers
+    groups:
+      # Group minor+patch updates by type to reduce PR volume
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Ignore major version bumps via auto-update (handle manually)
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    labels:
+      - "security"
+      - "dependencies"
+    assignees:
+      - "security-lead"         # pairs with the new 2026 assignee feature
+
+  # Python
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    open-pull-requests-limit: 5
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+    open-pull-requests-limit: 10
