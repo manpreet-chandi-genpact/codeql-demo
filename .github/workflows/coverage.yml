@@ -1,0 +1,42 @@
+name: "Coverage"
+
+# Runs the test suite, emits a coverage report, and uploads it to Codecov —
+# the coverage half of the golden-path quality gate. Kept workflow-driven and
+# version-controlled to match codeql.yml, so the standard is visible per repo.
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    name: Run tests and collect coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Codecov needs the parent commit to compute diff/patch coverage.
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov
+
+      - name: Run tests
+        # --cov-branch adds branch coverage; XML is the format Codecov ingests.
+        run: pytest --cov --cov-branch --cov-report=xml
+
+      - name: Upload results to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          # Store the repo upload token as the CODECOV_TOKEN Actions secret.
+          token: ${{ secrets.CODECOV_TOKEN }}

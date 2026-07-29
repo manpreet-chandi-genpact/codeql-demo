@@ -1,6 +1,7 @@
 # codeql-demo
 
 [![CodeQL](https://github.com/manpreet-chandi-genpact/codeql-demo/actions/workflows/codeql.yml/badge.svg)](https://github.com/manpreet-chandi-genpact/codeql-demo/actions/workflows/codeql.yml)
+[![codecov](https://codecov.io/gh/manpreet-chandi-genpact/codeql-demo/branch/main/graph/badge.svg)](https://codecov.io/gh/manpreet-chandi-genpact/codeql-demo)
 
 A minimal sample repo that demonstrates **GitHub CodeQL** catching real
 vulnerabilities via semantic **dataflow / taint tracking** — the capability
@@ -75,3 +76,23 @@ PY
 
 Both the workflow and the local commands run the identical `security-extended`
 query suite, so results match.
+
+## Test coverage (Codecov)
+
+The security scan above is only half of the golden-path quality gate; the other
+half is **test coverage**. `.github/workflows/coverage.yml` runs the `pytest`
+suite in `tests/`, produces a Cobertura XML report, and uploads it to
+**Codecov**, which posts the project/patch coverage back onto each PR and drives
+the badge above.
+
+Run it locally the same way CI does:
+
+```bash
+pip install -r requirements.txt pytest pytest-cov
+pytest --cov --cov-branch --cov-report=xml
+```
+
+CI uploads with the `codecov/codecov-action@v5` step, which reads a
+`CODECOV_TOKEN` repository secret (Settings → Secrets and variables → Actions).
+Public repos can upload tokenlessly, but the token is set here so the same
+workflow keeps working if the repo goes private.

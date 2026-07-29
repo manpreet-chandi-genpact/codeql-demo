@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+# app.py lives at the repo root; make it importable from tests/ without a
+# package install.
+pythonpath = ["."]
+testpaths = ["tests"]

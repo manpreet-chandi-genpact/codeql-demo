@@ -3,6 +3,12 @@ codeql-db/
 *.sarif
 results/
 
+# Coverage artifacts
+coverage.xml
+.coverage
+htmlcov/
+.pytest_cache/
+
 # Python
 __pycache__/
 *.pyc
