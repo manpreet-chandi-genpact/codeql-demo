@@ -77,22 +77,29 @@ PY
 Both the workflow and the local commands run the identical `security-extended`
 query suite, so results match.
 
-## Test coverage (Codecov)
+## Test coverage (Cobertura → GitHub Code Quality + Codecov)
 
 The security scan above is only half of the golden-path quality gate; the other
 half is **test coverage**. `.github/workflows/coverage.yml` runs the `pytest`
-suite in `tests/`, produces a Cobertura XML report, and uploads it to
-**Codecov**, which posts the project/patch coverage back onto each PR and drives
-the badge above.
+suite in `tests/`, produces a **Cobertura XML** report (`coverage.xml` via
+`pytest-cov --cov-report=xml`), and uploads it twice:
+
+1. **GitHub Code Quality** (`actions/upload-code-coverage@v1`) — native PR
+   coverage summary from `github-code-quality[bot]`, plus org dashboards /
+   coverage rulesets when Code Quality is enabled on the repo.
+2. **Codecov** — project/patch coverage on the PR and the badge above.
 
 Run it locally the same way CI does:
 
 ```bash
 pip install -r requirements.txt pytest pytest-cov
-pytest --cov --cov-branch --cov-report=xml
+pytest --cov=. --cov-branch --cov-report=xml
 ```
 
-CI uploads with the `codecov/codecov-action@v5` step, which reads a
-`CODECOV_TOKEN` repository secret (Settings → Secrets and variables → Actions).
-Public repos can upload tokenlessly, but the token is set here so the same
-workflow keeps working if the repo goes private.
+**Prerequisites for native GitHub coverage:** Code Quality must be enabled for
+the repository (org or repo settings). The workflow already requests
+`permissions: code-quality: write`.
+
+Codecov still needs a `CODECOV_TOKEN` repository secret (Settings → Secrets and
+variables → Actions). Public repos can upload tokenlessly, but the token is set
+here so the same workflow keeps working if the repo goes private.

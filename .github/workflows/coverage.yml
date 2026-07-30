@@ -1,7 +1,7 @@
 name: "Coverage"
 
-# Runs the test suite, emits a coverage report, and uploads it to Codecov —
-# the coverage half of the golden-path quality gate. Kept workflow-driven and
+# Runs the test suite, emits a Cobertura XML coverage report, and uploads it to
+# GitHub Code Quality (native PR coverage) and Codecov. Kept workflow-driven and
 # version-controlled to match codeql.yml, so the standard is visible per repo.
 
 on:
@@ -9,6 +9,11 @@ on:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+
+# code-quality: write is required for actions/upload-code-coverage.
+permissions:
+  contents: read
+  code-quality: write
 
 jobs:
   test:
@@ -18,7 +23,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # Codecov needs the parent commit to compute diff/patch coverage.
+          # Check out the PR head commit (not the merge commit) so coverage
+          # line numbers map correctly to the diff. fetch-depth 2 still lets
+          # Codecov compute patch coverage against the parent.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 2
 
       - name: Set up Python
@@ -32,11 +40,23 @@ jobs:
           pip install pytest pytest-cov
 
       - name: Run tests
-        # --cov-branch adds branch coverage; XML is the format Codecov ingests.
-        run: pytest --cov --cov-branch --cov-report=xml
+        # pytest-cov --cov-report=xml emits Cobertura XML (coverage.xml),
+        # which both GitHub Code Quality and Codecov ingest.
+        # --cov-branch adds branch coverage.
+        run: pytest --cov=. --cov-branch --cov-report=xml
+
+      - name: Upload coverage report to GitHub Code Quality
+        # Skip fork PRs — they lack permission to write code-quality data.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-code-coverage@v1
+        with:
+          file: coverage.xml
+          language: Python
+          label: code-coverage/pytest
 
       - name: Upload results to Codecov
         uses: codecov/codecov-action@v5
         with:
           # Store the repo upload token as the CODECOV_TOKEN Actions secret.
           token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.xml
