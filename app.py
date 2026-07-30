@@ -55,6 +55,16 @@ def run_tool():
     return "ran %s" % tool
 
 
+@app.route("/download")
+def download():
+    # SOURCE: untrusted filename from the request. Flows unchecked into a file
+    # path, letting a caller escape the intended directory ("../../etc/passwd").
+    name = request.args.get("file", "readme.txt")
+    path = os.path.join("/var/data", name)
+    with open(path) as f:  # SINK: path traversal (CWE-022)
+        return f.read()
+
+
 @app.route("/user_safe")
 def lookup_user_safe():
     # Contrast case: parameterized query. CodeQL should NOT flag this,
