@@ -55,7 +55,7 @@ jobs:
           label: code-coverage/pytest
 
       - name: Upload results to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           # Store the repo upload token as the CODECOV_TOKEN Actions secret.
           token: ${{ secrets.CODECOV_TOKEN }}
